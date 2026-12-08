@@ -67,7 +67,7 @@ Bot 只回應 `.env` 裡設定的 chat id。
 - `eventbot-digest.timer`：每天 09:00 送摘要
 - `eventbot-bot.service`：常駐，回應 Telegram 指令
 
-兩個 timer 都指定 `Timezone=Asia/Taipei`，上面的時間一律是台灣時間；主機時區設成 UTC（雲端主機的預設值）也不會跑掉。
+兩個 timer 的 `OnCalendar` 都帶 `Asia/Taipei` 時區後綴（需要 systemd 252 以上），上面的時間一律是台灣時間；主機時區設成 UTC（雲端主機的預設值）也不會跑掉。
 
 Log 寫在 `logs/` 底下。要移除排程，執行 `./deploy/uninstall.sh`。
 登出後要繼續執行，需要一次性執行 `sudo loginctl enable-linger $USER`。

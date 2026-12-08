@@ -2,8 +2,7 @@
 Description=event-bot: crawl every 3 hours (08-23)
 
 [Timer]
-Timezone=Asia/Taipei
-OnCalendar=*-*-* 08,11,14,17,20,23:00:00
+OnCalendar=*-*-* 08,11,14,17,20,23:00:00 Asia/Taipei
 RandomizedDelaySec=300
 Persistent=true
 

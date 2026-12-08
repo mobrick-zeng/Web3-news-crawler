@@ -2,8 +2,7 @@
 Description=event-bot: digest every day at 09:00
 
 [Timer]
-Timezone=Asia/Taipei
-OnCalendar=*-*-* 09:00:00
+OnCalendar=*-*-* 09:00:00 Asia/Taipei
 Persistent=true
 
 [Install]
