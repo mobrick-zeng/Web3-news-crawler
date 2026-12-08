@@ -1,0 +1,4 @@
+requests>=2.25
+PyYAML>=5.3
+# 選填：有 ANTHROPIC_API_KEY 才需要。Python 3.8 最高只能裝到 0.72.x
+anthropic>=0.72

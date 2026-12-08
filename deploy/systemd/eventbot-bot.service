@@ -1,0 +1,13 @@
+[Unit]
+Description=event-bot: answer Telegram commands (/week /month ...)
+After=network-online.target
+
+[Service]
+ExecStart=%h/event-bot/run.sh bot
+Restart=always
+RestartSec=30
+StandardOutput=append:%h/event-bot/logs/bot.log
+StandardError=append:%h/event-bot/logs/bot.log
+
+[Install]
+WantedBy=default.target

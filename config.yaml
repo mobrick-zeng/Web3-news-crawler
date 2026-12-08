@@ -1,0 +1,131 @@
+# event-bot 設定檔
+# 秘密資訊（Bot token、API key）放在 .env，不要寫在這裡。
+
+timezone_offset_hours: 8          # 顯示用時區（台灣 UTC+8，無日光節約）
+
+# 篩選模式：auto = 有 ANTHROPIC_API_KEY 就用 LLM，否則用關鍵字
+#           keyword = 強制只用關鍵字
+#           llm     = 強制用 LLM（沒有 key 會報錯）
+filter_mode: auto
+
+llm:
+  model: claude-haiku-5-5
+  batch_size: 15                  # 一次送幾筆活動給模型判斷
+  effort: low                     # 分類工作用 low 就夠，省 token
+
+notify:
+  remind_days_before: 3           # 活動開始前幾天提醒
+  digest_days: 7                  # 每日摘要涵蓋未來幾天
+  weekly_digest_days: 30          # 週一摘要涵蓋未來幾天
+  weekly_digest_weekday: 0        # 0 = 週一
+
+http:
+  user_agent: "event-bot/0.1 (personal event notifier)"
+  delay_seconds: 1.5              # 每個請求之間的間隔，避免對網站造成負擔
+  timeout_seconds: 20
+
+# ── 地區 ──────────────────────────────────────────────
+# policy: instant = 新活動即時推播
+#         digest  = 不即時推，只出現在每週摘要
+regions:
+  tw:
+    enabled: true
+    label: "🇹🇼 台灣"
+    policy: instant
+    luma_cities:
+      - {name: Taipei, lat: 25.03, lon: 121.56}
+      - {name: Taichung, lat: 24.15, lon: 120.67}
+      - {name: Kaohsiung, lat: 22.63, lon: 120.30}
+  asia:
+    enabled: false                # 擴充亞洲時改成 true
+    label: "🌏 亞洲"
+    policy: digest
+    luma_cities:
+      - {name: Singapore, lat: 1.29, lon: 103.85}
+      - {name: Hong Kong, lat: 22.32, lon: 114.17}
+      - {name: Tokyo, lat: 35.68, lon: 139.69}
+      - {name: Seoul, lat: 37.57, lon: 126.98}
+      - {name: Bangkok, lat: 13.76, lon: 100.50}
+      - {name: Dubai, lat: 25.20, lon: 55.27}
+
+# ── 資料來源 ──────────────────────────────────────────
+sources:
+  luma:
+    enabled: true
+    category_slug: crypto         # Luma 的 crypto 分類
+    max_pages: 4
+  kktix:
+    enabled: true
+    search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬通貨, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, Bitcoin, 比特幣, NFT, DeFi, RWA]
+  accupass:
+    enabled: true
+    search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, 比特幣, RWA]
+  fsc:
+    enabled: true
+    # 金管會 RSS：01 重要公告 / 03 裁罰案件 / 08 法令函釋 / 09 新聞稿 / 10 法規草案預告
+    feeds: ["201202290001", "201202290003", "201202290008", "201202290009", "201202290010"]
+  conferences:
+    enabled: true
+    file: conferences.yaml        # 手動維護的大型會議清單
+
+# ── 關鍵字（關鍵字模式用；LLM 模式也拿來預篩金管會公告）──
+keywords:
+  # 命中任一個就算相關
+  strong:
+    - 區塊鏈
+    - 加密貨幣
+    - 加密資產
+    - 虛擬資產
+    - 虛擬通貨
+    - 虛擬貨幣
+    - 穩定幣
+    - 數位資產
+    - 代幣化
+    - 比特幣
+    - 以太坊
+    - 幣圈
+    - 鏈上
+    - 冷錢包
+    - VASP
+    - web3
+    - blockchain
+    - crypto
+    - cryptocurrency
+    - stablecoin
+    - tokenization
+    - tokenized
+    - bitcoin
+    - ethereum
+    - solana
+    - defi
+    - nft
+    - rwa
+    - dao
+    - on-chain
+    - onchain
+    - travel rule
+    - zk
+    - layer2
+    - "layer 2"
+  # 單獨出現不夠，要至少兩個，或搭配一個 strong
+  weak:
+    - 金融科技
+    - fintech
+    - 洗錢防制
+    - aml
+    - kyc
+    - 支付
+    - 交易所
+    - 錢包
+    - wallet
+    - 數位金融
+    - 監理沙盒
+  exclude: []                     # 命中就排除，例如 ["詐騙防制宣導"]
+
+# 關鍵字模式下用來分類（決定 #標籤 和 /mute 的分類）
+categories:
+  vasp: [VASP, 虛擬資產服務, 虛擬資產業者, 虛擬資產服務商, 虛擬通貨平台, 洗錢防制, aml, kyc, travel rule, 轉帳規則, 法遵, compliance]
+  hackathon: [黑客松, hackathon, buidl]
+  conference: [高峰會, 論壇, 年會, 研討會, summit, conference, forum, expo, week]
+  education: [課程, 工作坊, 教學, 講座, 社課, workshop, course, bootcamp, 101]
+  meetup: [聚會, meetup, 小聚, networking, happy hour, party, 晚宴, 交流]

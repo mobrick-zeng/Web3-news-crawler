@@ -1,0 +1,5 @@
+.env
+.deps/
+data/
+logs/
+__pycache__/

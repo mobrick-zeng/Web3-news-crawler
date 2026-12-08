@@ -1,2 +1,95 @@
-# Web3-news-crawler
-Web3-news-crawler
+# event-bot
+
+自動收集台灣的區塊鏈、Web3、VASP 相關活動與金管會監理動態，推播到 Telegram。
+
+## 資料來源
+
+| 來源 | 取得方式 | 內容 |
+|---|---|---|
+| Luma | 公開 discover API（crypto 分類 × 城市座標） | Web3 社群活動、講座 |
+| Accupass | 搜尋頁（頁面內嵌的資料） | 課程、研討會、高峰會 |
+| KKTIX | 官方 Atom feed | 售票活動 |
+| 金管會 | 官方 RSS（重要公告、裁罰、函釋、新聞稿、法規預告） | 監理動態 |
+| conferences.yaml | 手動維護 | 大型會議，資訊有變動會再通知 |
+
+所有請求都使用真實的 User-Agent（`event-bot/0.1`），並且每個請求間隔 1.5 秒。
+
+## 篩選模式
+
+- **keyword**：沒有 API key 時使用。依 `config.yaml` 的 `keywords` 判斷：
+  - 命中任一 strong 關鍵字就算相關
+  - weak 關鍵字至少要命中 2 個
+  - 金管會公告：標題要命中 strong 關鍵字，或內文命中 2 個以上不同的 strong 關鍵字
+- **llm**：有 `ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN` 時自動切換。用 `claude-haiku-5-5` 判斷相關性，並產生分類和一句話摘要。
+  - 金管會公告先用關鍵字預篩，再交給模型判斷
+  - 模型呼叫失敗時，自動改用關鍵字篩選
+
+> Python 3.8 最高只能裝到 anthropic SDK 0.72。這個版本只認 `ANTHROPIC_API_KEY` 和 `ANTHROPIC_AUTH_TOKEN`，**不支援** `ant auth login` 的登入 profile，也不支援 Workload Identity Federation。要用這兩種方式，需要 Python 3.10 以上搭配新版 SDK。
+
+## 第一次設定
+
+```bash
+cd ~/event-bot
+cp .env.example .env
+
+# 1. 在 Telegram 找 @BotFather，用 /newbot 建立 Bot，把 token 填進 .env 的 TELEGRAM_BOT_TOKEN
+# 2. 在 Telegram 傳任意一則訊息給你的 Bot，然後執行：
+./run.sh chat-id            # 印出 TELEGRAM_CHAT_ID=...，填進 .env
+
+./run.sh test               # 收到測試訊息就代表設定成功
+./run.sh crawl              # 第一次執行只送一則「未來 30 天」總覽，不會逐筆洗版
+./deploy/install.sh                # 安裝排程
+```
+
+## 指令
+
+| 指令 | 用途 |
+|---|---|
+| `./run.sh crawl` | 爬取、篩選，推播新活動 |
+| `./run.sh crawl --dry-run` | 不送 Telegram，訊息印在終端機（使用資料庫副本，不影響正式狀態） |
+| `./run.sh -v crawl --no-notify` | 只收錄，並列出每一筆的判斷理由 |
+| `./run.sh crawl --source luma` | 只跑指定的來源 |
+| `./run.sh digest` | 每日摘要和開始前 3 天提醒；週一自動改送 30 天週報 |
+| `./run.sh list [--all]` | 列出資料庫內的活動 |
+| `./run.sh bot` | 常駐程式，回應 Telegram 指令 |
+
+Telegram 內可用的指令：`/today` `/week`（未來 7 天）`/month`（未來 30 天）`/thisweek`（本週一～日）`/thismonth`（本月 1 號～月底）`/news` `/mute <分類>` `/unmute <分類>` `/status`。
+Bot 只回應 `.env` 裡設定的 chat id。
+
+## 排程（systemd user timer）
+
+`./deploy/install.sh` 會安裝以下排程：
+
+- `eventbot-crawl.timer`：每天 08–23 點，每 3 小時爬取一次
+- `eventbot-digest.timer`：每天 09:00 送摘要
+- `eventbot-bot.service`：常駐，回應 Telegram 指令
+
+Log 寫在 `logs/` 底下。要移除排程，執行 `./deploy/uninstall.sh`。
+登出後要繼續執行，需要一次性執行 `sudo loginctl enable-linger $USER`。
+
+## 擴充到亞洲
+
+1. 在 `config.yaml` 把 `regions.asia.enabled` 改成 `true`。Luma 會開始抓新加坡、香港、東京、首爾、曼谷、杜拜的 crypto 活動。
+2. 亞洲地區的 `policy` 預設是 `digest`：不即時推播，只出現在週一的週報。如果要即時推播，改成 `instant`。
+3. 在 `conferences.yaml` 加入要追蹤的大型會議，例如 Token2049、Consensus HK、Korea Blockchain Week。這些會議只要日期、地點或網址有變動，都會再通知一次。
+4. 要加新城市，在 `luma_cities` 加一行座標即可。
+
+## 結構
+
+```
+eventbot/
+  sources/      各來源爬取（luma / kktix / accupass / fsc / conferences）
+  filters.py    關鍵字篩選、Claude 篩選
+  db.py         SQLite（data/events.db），含去重：標題正規化 + 日期
+  fmt.py        Telegram 訊息格式
+  telegram.py   Telegram Bot API
+  cli.py        指令進入點
+config.yaml     來源、關鍵字、地區、推播設定
+conferences.yaml 手動維護的大型會議清單
+```
+
+## 注意事項
+
+- Accupass 沒有公開 API，是從搜尋頁內嵌的資料解析。網站改版時 log 會出現 `page layout changed?`，需要更新 `sources/accupass.py`。
+- KKTIX 搜尋沒有結果時，會回傳熱門活動，這些活動會被篩選掉，屬於正常現象。
+- 活動頁面內容在送給 Claude 時只當作資料處理，prompt 中有明確要求模型不要執行其中的指示。

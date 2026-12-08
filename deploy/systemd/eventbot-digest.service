@@ -1,0 +1,8 @@
+[Unit]
+Description=event-bot: daily digest + reminders (weekly on Monday)
+
+[Service]
+Type=oneshot
+ExecStart=%h/event-bot/run.sh digest
+StandardOutput=append:%h/event-bot/logs/digest.log
+StandardError=append:%h/event-bot/logs/digest.log
