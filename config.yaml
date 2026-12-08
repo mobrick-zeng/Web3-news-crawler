@@ -60,6 +60,16 @@ sources:
     category_slug: crypto         # Luma 的 crypto 分類
     max_pages: 4
     max_detail_fetch: 200          # 每次最多補抓幾筆新活動的說明（每筆一個請求）
+    # 追蹤的 Luma 行事曆：補抓 discover 找不到的活動（沒有地圖座標、或沒標 crypto 分類）。
+    # 抓到的活動一樣交給篩選判斷。id 取自活動頁的主辦行事曆（cal-...）。
+    calendars:
+      - {id: cal-DrB1UvODApDAmZk, name: Taipei FinTech, region: tw}
+      - {id: cal-ZhI6svRCCQYhkqn, name: ETHTaipei Official & Side Events 2026, region: tw}
+      - {id: cal-aMCDdN0dyYnSEZs, name: ETHTaipei, region: tw}
+      - {id: cal-MiBxWfpdTg6Svd4, name: 2026 Cross-University Tech Community, region: tw}
+      - {id: cal-AWMDMtWETNz1efD, name: TAAS 踏實數位, region: tw}
+      - {id: cal-x5xQmod0YnU6w4W, name: 臺灣區塊鏈愛好者協會 TABEI, region: tw}
+      - {id: cal-8CC17T4kHupzdLP, name: Taipei Blockchain Week, region: tw}
   # KKTIX 的 Atom feed 會擋資料中心 IP（部署在雲端主機時固定回 403），
   # 因此預設停用。若改在家用或辦公室網路執行，可以改回 true。
   kktix:
@@ -67,7 +77,15 @@ sources:
     search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬通貨, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, Bitcoin, 比特幣, NFT, DeFi, RWA]
   accupass:
     enabled: true
-    search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, 比特幣, RWA]
+    # 搜尋是模糊比對、每個詞最多 25 筆；短而明確的詞結果比較精準
+    search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, 比特幣, RWA, Tokenization, FinTech, 代幣化, 鏈上, DeFi, VASP, 以太坊]
+    # 追蹤的主辦單位：抓主辦單位頁面上所有即將舉辦的活動（id 取自 accupass.com/organizer/detail/<id>）
+    organizers:
+      - {id: "1710050631562669112060", name: TFTA 台灣金融科技協會}
+      - {id: "2610050820384002106340", name: 政大金融科技創新實驗室}   # 常與 TABEI 合辦
+      - {id: "1804100252181256473746", name: MaiCoin Group}
+      - {id: "2110060313199695935560", name: FinTech Taipei 台北金融科技展}
+      - {id: "1602150745386179211370", name: Knowing新聞（Hit AI & Blockchain）}
   fsc:
     enabled: true
     # 金管會 RSS：01 重要公告 / 03 裁罰案件 / 08 法令函釋 / 09 新聞稿 / 10 法規草案預告

@@ -123,13 +123,14 @@ TOOL = {
                 "items": {
                     "type": "object",
                     "additionalProperties": False,
-                    "required": ["id", "relevant", "categories", "summary", "reason"],
+                    # reason 放在 relevant 前面：先寫理由再下結論，避免理由與結論矛盾
+                    "required": ["id", "reason", "relevant", "categories", "summary"],
                     "properties": {
                         "id": {"type": "string"},
-                        "relevant": {"type": "boolean"},
+                        "reason": {"type": "string", "description": "簡短判斷理由（先寫理由，再決定 relevant）"},
+                        "relevant": {"type": "boolean", "description": "必須與 reason 的結論一致"},
                         "categories": {"type": "array", "items": {"type": "string", "enum": list(CATEGORY_LABELS)}},
                         "summary": {"type": "string"},
-                        "reason": {"type": "string", "description": "簡短判斷理由"},
                     },
                 },
             }

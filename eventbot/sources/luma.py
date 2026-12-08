@@ -12,6 +12,7 @@ from ..models import Event
 log = logging.getLogger(__name__)
 API = "https://api.lu.ma/discover/get-paginated-events"
 DETAIL_API = "https://api.lu.ma/event/get"
+CALENDAR_API = "https://api.lu.ma/calendar/get-items"
 
 
 def _dt(s):
@@ -38,10 +39,45 @@ def fetch(cfg: Config, http: Http) -> List[Event]:
                     break
                 cursor = data["next_cursor"]
             log.debug("luma %s done", city["name"])
+    events.extend(_fetch_calendars(cfg, http))
     return events
 
 
-def _to_event(entry: dict, region: str):
+def _fetch_calendars(cfg: Config, http: Http) -> List[Event]:
+    """Future events of followed calendars.
+
+    Catches events that the discover API misses: no map location (manual address)
+    or not tagged with the crypto category. Relevance is still judged by the filter.
+    """
+    out: List[Event] = []
+    enabled = cfg.enabled_regions
+    for cal in cfg.get("sources", "luma", "calendars", default=[]) or []:
+        region = cal.get("region", "tw")
+        if not cal.get("id") or region not in enabled:
+            continue
+        cursor, n = None, 0
+        for _ in range(4):
+            params = {"calendar_api_id": cal["id"], "period": "future", "pagination_limit": 50}
+            if cursor:
+                params["pagination_cursor"] = cursor
+            try:
+                data = http.get(CALENDAR_API, params=params).json()
+            except Exception as e:  # noqa: BLE001 - one calendar failing must not stop the rest
+                log.warning("luma calendar %s failed: %s", cal.get("name", cal["id"]), e)
+                break
+            for entry in data.get("entries", []):
+                ev = _to_event(entry, region, trusted=False)
+                if ev:
+                    out.append(ev)
+                    n += 1
+            if not data.get("has_more") or not data.get("next_cursor"):
+                break
+            cursor = data["next_cursor"]
+        log.debug("luma calendar %s: %d", cal.get("name", cal["id"]), n)
+    return out
+
+
+def _to_event(entry: dict, region: str, trusted: bool = True):
     e = entry.get("event") or {}
     if not e.get("api_id") or not e.get("name"):
         return None
@@ -65,7 +101,7 @@ def _to_event(entry: dict, region: str):
         online=online,
         organizer=hosts or cal,
         region=region,
-        trusted_category=True,
+        trusted_category=trusted,          # discover 的 crypto 分類才算；追蹤的行事曆交給篩選判斷
     )
 
 

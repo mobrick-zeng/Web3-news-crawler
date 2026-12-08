@@ -6,8 +6,8 @@
 
 | 來源 | 取得方式 | 內容 |
 |---|---|---|
-| Luma | 公開 discover API（crypto 分類 × 城市座標），新活動另抓一次活動說明 | Web3 社群活動、講座 |
-| Accupass | 搜尋頁（頁面內嵌的資料） | 課程、研討會、高峰會 |
+| Luma | 公開 discover API（crypto 分類 × 城市座標），加上追蹤的主辦行事曆（`luma.calendars`）；新活動另抓一次活動說明 | Web3 社群活動、講座 |
+| Accupass | 搜尋頁（頁面內嵌的資料），加上追蹤的主辦單位頁面（`accupass.organizers`） | 課程、研討會、高峰會 |
 | KKTIX | 官方 Atom feed | 售票活動（**預設停用**：該站擋資料中心 IP，雲端部署時固定 403） |
 | 金管會 | 官方 RSS（重要公告、裁罰、函釋、新聞稿、法規預告） | 監理動態 |
 | conferences.yaml | 手動維護 | 大型會議，資訊有變動會再通知 |
@@ -94,6 +94,9 @@ conferences.yaml 手動維護的大型會議清單
 ```
 
 ## 注意事項
+
+- Luma 的 discover 只會列出有地圖座標、而且標了 crypto 分類的活動。主辦方只手動輸入地址、或沒標分類時會漏掉，所以常辦活動的主辦方要加進 `luma.calendars` 追蹤。
+- Accupass 搜尋是模糊比對，每個詞最多回 25 筆、沒有分頁；標題沒有關鍵字的活動也搜不到。重要的主辦單位加進 `accupass.organizers` 追蹤。
 
 - Accupass 沒有公開 API，是從搜尋頁內嵌的資料解析。網站改版時 log 會出現 `page layout changed?`，需要更新 `sources/accupass.py`。
 - KKTIX 搜尋沒有結果時，會回傳熱門活動，這些活動會被篩選掉，屬於正常現象。
