@@ -23,6 +23,7 @@
 - **llm**：有 `ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN` 時自動切換。用 `claude-haiku-5-5` 判斷相關性，並產生分類和一句話摘要。
   - 金管會公告先用關鍵字預篩，再交給模型判斷
   - 模型呼叫失敗時，自動改用關鍵字篩選
+  - 只有交流、派對、餐敘、運動等，沒有講者、議程或討論主題的純社交活動，會判定為不相關
 
 > Python 3.8 最高只能裝到 anthropic SDK 0.72。這個版本只認 `ANTHROPIC_API_KEY` 和 `ANTHROPIC_AUTH_TOKEN`，**不支援** `ant auth login` 的登入 profile，也不支援 Workload Identity Federation。要用這兩種方式，需要 Python 3.10 以上搭配新版 SDK。
 
@@ -49,6 +50,7 @@ cp .env.example .env
 | `./run.sh crawl --dry-run` | 不送 Telegram，訊息印在終端機（使用資料庫副本，不影響正式狀態） |
 | `./run.sh -v crawl --no-notify` | 只收錄，並列出每一筆的判斷理由 |
 | `./run.sh crawl --source luma` | 只跑指定的來源 |
+| `./run.sh refilter [--dry-run]` | 改了篩選規則或 prompt 後，重新判斷已收錄的未來活動（不會補發推播） |
 | `./run.sh digest` | 每日摘要和開始前 3 天提醒；週一自動改送 30 天週報 |
 | `./run.sh list [--all]` | 列出資料庫內的活動 |
 | `./run.sh bot` | 常駐程式，回應 Telegram 指令 |

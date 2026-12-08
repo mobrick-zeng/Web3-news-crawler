@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 import time
@@ -11,6 +12,7 @@ from .config import Config
 from .db import DB, row_categories, row_end, row_start
 from .filters import CATEGORY_LABELS, make_filter
 from .http import Http
+from .models import Event
 from .sources import fetch_all
 from .sources.conferences import fingerprint
 from .telegram import Telegram
@@ -86,6 +88,50 @@ def cmd_crawl(cfg: Config, args) -> None:
         _seed(cfg, db, tg)
     else:
         _notify_pending(cfg, db, tg, changed_uids={e.uid for e in changed})
+
+
+def _row_to_event(row) -> Event:
+    return Event(
+        source=row["source"], source_id=row["source_id"], title=row["title"], url=row["url"],
+        kind=row["kind"], start=row_start(row), end=row_end(row), location=row["location"] or "",
+        city=row["city"] or "", country=row["country"] or "", online=bool(row["online"]),
+        description=row["description"] or "", organizer=row["organizer"] or "",
+        region=row["region"] or "tw", tags=json.loads(row["tags"] or "[]"),
+        trusted_category=row["source"] == "luma",
+    )
+
+
+def cmd_refilter(cfg: Config, args) -> None:
+    """Re-judge upcoming events with the current filter/prompt (e.g. after changing the prompt)."""
+    db = DB(cfg.db_path)
+    sql = "SELECT * FROM events WHERE kind='event' AND source<>'conference' AND start_at >= ?"
+    params = [_now().isoformat()]
+    if args.source:
+        sql += " AND source IN (%s)" % ",".join("?" * len(args.source))
+        params += args.source
+    rows = db.conn.execute(sql, params).fetchall()
+    events = [_row_to_event(r) for r in rows]
+    mode, flt = make_filter(cfg)
+    log.info("篩選模式：%s，重新判斷 %d 筆未來的活動", mode, len(events))
+    flt.apply(events)
+
+    dropped = added = 0
+    for row, ev in zip(rows, events):
+        was = bool(row["relevant"])
+        if was != bool(ev.relevant):
+            if was:
+                dropped += 1
+            else:
+                added += 1
+            print("%s [%s] %s  — %s" % ("✘ 移除" if was else "✔ 新增", ev.region, ev.title[:60], ev.reason))
+        if args.dry_run:
+            continue
+        db.insert(ev, mode, row["fingerprint"] or "", duplicate_of=row["duplicate_of"])
+        if ev.relevant and not was:
+            db.mark_notified(ev.uid)  # 不補發即時推播，只出現在摘要/查詢
+    if not args.dry_run:
+        db.commit()
+    log.info("移除 %d 筆、新增 %d 筆%s", dropped, added, "（dry-run，未寫入）" if args.dry_run else "")
 
 
 def _seed(cfg: Config, db: DB, tg: Telegram) -> None:
@@ -313,6 +359,11 @@ def main(argv=None) -> None:
     s.add_argument("--no-notify", action="store_true", help="只收錄，不推播")
     s.add_argument("--source", action="append", help="只跑指定來源（可重複）：luma kktix accupass fsc conferences")
     s.set_defaults(fn=cmd_crawl)
+
+    s = sub.add_parser("refilter", help="用目前的篩選規則重新判斷已收錄的未來活動")
+    s.add_argument("--dry-run", action="store_true", help="只列出會變動的項目，不寫入")
+    s.add_argument("--source", action="append", help="只處理指定來源（可重複）")
+    s.set_defaults(fn=cmd_refilter)
 
     s = sub.add_parser("digest", help="每日摘要 + 活動提醒（週一自動變週報）")
     s.add_argument("--dry-run", action="store_true")

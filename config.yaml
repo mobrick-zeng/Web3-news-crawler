@@ -37,7 +37,7 @@ regions:
       - {name: Taichung, lat: 24.15, lon: 120.67}
       - {name: Kaohsiung, lat: 22.63, lon: 120.30}
   asia:
-    enabled: false                # 擴充亞洲時改成 true
+    enabled: true                # 擴充亞洲時改成 true
     label: "🌏 亞洲"
     policy: digest
     luma_cities:
