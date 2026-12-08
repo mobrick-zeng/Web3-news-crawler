@@ -8,7 +8,7 @@
 |---|---|---|
 | Luma | 公開 discover API（crypto 分類 × 城市座標），新活動另抓一次活動說明 | Web3 社群活動、講座 |
 | Accupass | 搜尋頁（頁面內嵌的資料） | 課程、研討會、高峰會 |
-| KKTIX | 官方 Atom feed | 售票活動 |
+| KKTIX | 官方 Atom feed | 售票活動（**預設停用**：該站擋資料中心 IP，雲端部署時固定 403） |
 | 金管會 | 官方 RSS（重要公告、裁罰、函釋、新聞稿、法規預告） | 監理動態 |
 | conferences.yaml | 手動維護 | 大型會議，資訊有變動會再通知 |
 
@@ -66,6 +66,8 @@ Bot 只回應 `.env` 裡設定的 chat id。
 - `eventbot-crawl.timer`：每天 08–23 點，每 3 小時爬取一次
 - `eventbot-digest.timer`：每天 09:00 送摘要
 - `eventbot-bot.service`：常駐，回應 Telegram 指令
+
+兩個 timer 都指定 `Timezone=Asia/Taipei`，上面的時間一律是台灣時間；主機時區設成 UTC（雲端主機的預設值）也不會跑掉。
 
 Log 寫在 `logs/` 底下。要移除排程，執行 `./deploy/uninstall.sh`。
 登出後要繼續執行，需要一次性執行 `sudo loginctl enable-linger $USER`。

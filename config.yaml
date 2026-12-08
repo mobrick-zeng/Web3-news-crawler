@@ -60,8 +60,10 @@ sources:
     category_slug: crypto         # Luma 的 crypto 分類
     max_pages: 4
     max_detail_fetch: 200          # 每次最多補抓幾筆新活動的說明（每筆一個請求）
+  # KKTIX 的 Atom feed 會擋資料中心 IP（部署在雲端主機時固定回 403），
+  # 因此預設停用。若改在家用或辦公室網路執行，可以改回 true。
   kktix:
-    enabled: true
+    enabled: false
     search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬通貨, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, Bitcoin, 比特幣, NFT, DeFi, RWA]
   accupass:
     enabled: true
