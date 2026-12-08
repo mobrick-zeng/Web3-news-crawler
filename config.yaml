@@ -6,7 +6,9 @@ timezone_offset_hours: 8          # 顯示用時區（台灣 UTC+8，無日光�
 # 篩選模式：auto = 有 ANTHROPIC_API_KEY 就用 LLM，否則用關鍵字
 #           keyword = 強制只用關鍵字
 #           llm     = 強制用 LLM（沒有 key 會報錯）
-filter_mode: auto
+# 目前固定 keyword：手上的憑證不被 api.anthropic.com 接受（401 invalid x-api-key），
+# auto 模式會每次白打一輪必定失敗的請求。等 .env 換成有效的 API 金鑰再改回 auto。
+filter_mode: keyword
 
 llm:
   model: claude-haiku-5-5
