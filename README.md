@@ -56,7 +56,7 @@ cp .env.example .env
 | `./run.sh list [--all]` | 列出資料庫內的活動 |
 | `./run.sh bot` | 常駐程式，回應 Telegram 指令 |
 
-Telegram 內可用的指令：`/today` `/week`（未來 7 天）`/month`（未來 30 天）`/thisweek`（本週一～日）`/thismonth`（本月 1 號～月底）`/news` `/mute <分類>` `/unmute <分類>` `/status`。
+Telegram 內可用的指令：`/today` `/week`（未來 7 天）`/month`（未來 30 天）`/thisweek`（本週一～日）`/thismonth`（本月 1 號～月底）`/tw_w` `/tw_m` `/asia_w` `/asia_m`（指定地區的未來 7 / 30 天，也可以輸入 `/TW-W`）`/news` `/mute <分類>` `/unmute <分類>` `/status`。
 Bot 只回應 `.env` 裡設定的 chat id。
 
 ## 排程（systemd user timer）
@@ -73,7 +73,7 @@ Log 寫在 `logs/` 底下。要移除排程，執行 `./deploy/uninstall.sh`。
 ## 擴充到亞洲
 
 1. 在 `config.yaml` 把 `regions.asia.enabled` 改成 `true`。Luma 會開始抓新加坡、香港、東京、首爾、曼谷、杜拜的 crypto 活動。
-2. 亞洲地區的 `policy` 預設是 `digest`：不即時推播，只出現在週一的週報。如果要即時推播，改成 `instant`。
+2. 亞洲地區的 `policy` 預設是 `digest`：不即時推播，只出現在週一的週報和查詢指令。`conferences.yaml` 的會議不受這個設定限制，新增或資訊變動一律推播。如果要即時推播，改成 `instant`。
 3. 在 `conferences.yaml` 加入要追蹤的大型會議，例如 Token2049、Consensus HK、Korea Blockchain Week。這些會議只要日期、地點或網址有變動，都會再通知一次。
 4. 要加新城市，在 `luma_cities` 加一行座標即可。
 

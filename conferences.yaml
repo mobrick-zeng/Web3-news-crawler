@@ -9,7 +9,7 @@
 #   url:     官網
 #   city / country: 城市 / ISO 國碼（TW、SG、HK、JP、KR...）
 #   start / end: YYYY-MM-DD，可留空
-#   region:  tw / asia（要對應 config.yaml 的 regions，且該地區 enabled）
+#   region:  tw / asia / global（要對應 config.yaml 的 regions，且該地區 enabled）
 #   note:    備註（選填）
 #
 # 範例（請自行確認日期後填入）：
@@ -22,4 +22,73 @@
 #   end: 2027-05-21
 #   region: tw
 
-conferences: []
+conferences:
+  - id: consensus-hk-2027
+    name: Consensus Hong Kong 2027
+    url: https://consensus-hongkong.coindesk.com/
+    city: Hong Kong
+    country: HK
+    start: 2027-02-01
+    end: 2027-02-03
+    region: asia
+    note: CoinDesk 主辦。2/1 Institutional Summit（Grand Hyatt），2/2–2/3 主會場與展覽（香港會議展覽中心）。主題涵蓋數位資產、代幣化、AI。
+
+  - id: token2049-dubai-2027
+    name: TOKEN2049 Dubai 2027
+    url: https://www.token2049.com/dubai
+    city: Dubai
+    country: AE
+    start: 2027-04-21
+    end: 2027-04-22
+    region: asia
+    note: 地點 Madinat Jumeirah。2026 年杜拜場延期，原票券直接沿用到這屆。
+
+  - id: token2049-singapore-2027
+    name: TOKEN2049 Singapore 2027
+    url: https://www.token2049.com/singapore
+    city: Singapore
+    country: SG
+    start: 2027-10-06
+    end: 2027-10-07
+    region: asia
+    note: 地點 Marina Bay Sands。日期依官網 FAQ。
+
+  - id: kbw-2027
+    name: Korea Blockchain Week 2027 (KBW2027)
+    url: https://koreablockchainweek.com/
+    city: Seoul
+    country: KR
+    start:
+    end:
+    region: asia
+    note: 官網已預告 KBW2027，日期尚未公布（往年在 9 月下旬至 10 月初）。公布後填入 start/end，Bot 會通知更新。
+
+  - id: sff-2027
+    name: Singapore FinTech Festival 2027 (SFF)
+    url: https://www.fintechfestival.sg/
+    city: Singapore
+    country: SG
+    start: 2027-11-10
+    end: 2027-11-12
+    region: asia
+    note: 地點 Singapore EXPO。MAS 主辦的大型金融科技會議，有數位資產、穩定幣、代幣化議程。11/8–11/9 另有 Insights2040 Annual Meetings。
+
+  - id: planb-elsalvador-2027
+    name: Plan ₿ Forum El Salvador 2027
+    url: https://planb.sv/
+    city: San Salvador
+    country: SV
+    start: 2027-01-29
+    end: 2027-01-30
+    region: global
+    note: 比特幣主題論壇（Tether 與盧加諾市發起的 Plan ₿ 系列）。場地以官網公告為準。
+
+  - id: planb-lugano-2027
+    name: Plan ₿ Forum Lugano 2027
+    url: https://planb.lugano.ch/
+    city: Lugano
+    country: CH
+    start:
+    end:
+    region: global
+    note: 2027 年日期尚未公布（2026 年為 10/23–10/24）。公布後填入 start/end，Bot 會通知更新。

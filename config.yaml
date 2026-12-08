@@ -47,6 +47,11 @@ regions:
       - {name: Seoul, lat: 37.57, lon: 126.98}
       - {name: Bangkok, lat: 13.76, lon: 100.50}
       - {name: Dubai, lat: 25.20, lon: 55.27}
+  global:
+    enabled: true
+    label: "🌐 國際"
+    policy: digest                # 目前只放 conferences.yaml 的亞洲以外大型會議
+    luma_cities: []
 
 # ── 資料來源 ──────────────────────────────────────────
 sources:

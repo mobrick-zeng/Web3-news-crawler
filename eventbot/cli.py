@@ -25,6 +25,10 @@ BOT_COMMANDS = [
     ("month", "未來 30 天的活動"),
     ("thisweek", "本週（一～日）的活動"),
     ("thismonth", "本月（1 號～月底）的活動"),
+    ("tw_w", "台灣：未來 7 天"),
+    ("tw_m", "台灣：未來 30 天"),
+    ("asia_w", "亞洲：未來 7 天"),
+    ("asia_m", "亞洲：未來 30 天"),
     ("news", "最近 14 天的監理動態"),
     ("mute", "靜音分類（即時推播），例如 /mute meetup"),
     ("unmute", "取消靜音"),
@@ -161,7 +165,8 @@ def _notify_pending(cfg: Config, db: DB, tg: Telegram, changed_uids=frozenset())
     for row in db.pending_notifications():
         end = row_end(row) or row_start(row)
         skip = (
-            cfg.region_policy(row["region"]) != "instant"                      # 週報才出現
+            (cfg.region_policy(row["region"]) != "instant"                     # 週報才出現
+             and row["source"] != "conference")                                # 手動維護的會議一律推播
             or (row["kind"] == "event" and end is not None and end < now)       # 已結束
             or (row["kind"] == "news" and row_start(row) and row_start(row) < now - timedelta(days=14))
             or (muted and set(row_categories(row)) <= muted)                   # 分類全被靜音
@@ -208,7 +213,7 @@ def cmd_digest(cfg: Config, args) -> None:
 
     # reminders (once per event)
     for row in db.due_reminders(now, soon):
-        if cfg.region_policy(row["region"]) != "instant":
+        if cfg.region_policy(row["region"]) != "instant" and row["source"] != "conference":
             continue
         text, buttons = fmt.event_card(row, cfg.tz, "⏰ 活動提醒")
         tg.send(text, buttons)
@@ -224,6 +229,8 @@ HELP = """<b>event-bot 指令</b>
 /month 未來 30 天
 /thisweek 本週（一～日）
 /thismonth 本月（1 號～月底）
+/tw_w /tw_m 台灣：未來 7 / 30 天
+/asia_w /asia_m 亞洲：未來 7 / 30 天
 /news 最近 14 天的監理動態
 /mute &lt;分類&gt; 靜音即時推播（摘要不受影響）
 /unmute &lt;分類&gt; 取消靜音
@@ -232,9 +239,15 @@ HELP = """<b>event-bot 指令</b>
 分類：%s""" % ", ".join("%s(%s)" % (k, v) for k, v in CATEGORY_LABELS.items())
 
 
+REGION_CMDS = {
+    "/tw_w": ("tw", 7), "/tw_m": ("tw", 30),
+    "/asia_w": ("asia", 7), "/asia_m": ("asia", 30),
+}
+
+
 def _handle(cfg: Config, db: DB, tg: Telegram, text: str) -> None:
     cmd, _, arg = text.strip().partition(" ")
-    cmd = cmd.split("@")[0].lower()
+    cmd = cmd.split("@")[0].lower().replace("-", "_")   # /TW-W 也接受
     now = _now()
     regions = list(cfg.enabled_regions)
     if cmd in ("/start", "/help"):
@@ -248,6 +261,14 @@ def _handle(cfg: Config, db: DB, tg: Telegram, text: str) -> None:
         rows = db.upcoming(now, now + timedelta(days=days), regions)
         tg.send(fmt.digest("📅 未來 %d 天的活動" % days, rows, cfg.tz, "這段期間沒有活動。",
                            soon_before=now + timedelta(days=3)))
+    elif cmd in REGION_CMDS:
+        region, days = REGION_CMDS[cmd]
+        if region not in cfg.enabled_regions:
+            tg.send("%s 目前沒有啟用（config.yaml 的 regions.%s.enabled）。" % (cfg.region_label(region), region))
+            return
+        rows = db.upcoming(now, now + timedelta(days=days), [region])
+        tg.send(fmt.digest("%s：未來 %d 天的活動" % (cfg.region_label(region), days), rows, cfg.tz,
+                           "這段期間沒有活動。", soon_before=now + timedelta(days=3)))
     elif cmd in ("/thisweek", "/thismonth"):
         local = now.astimezone(cfg.tz)
         day0 = local.replace(hour=0, minute=0, second=0, microsecond=0)
