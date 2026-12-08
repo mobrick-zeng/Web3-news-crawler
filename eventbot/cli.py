@@ -13,7 +13,7 @@ from .db import DB, row_categories, row_end, row_start
 from .filters import CATEGORY_LABELS, make_filter
 from .http import Http
 from .models import Event
-from .sources import fetch_all
+from .sources import enrich_new, fetch_all
 from .sources.conferences import fingerprint
 from .telegram import Telegram
 
@@ -61,6 +61,7 @@ def cmd_crawl(cfg: Config, args) -> None:
         else:
             db.touch(ev.uid)
 
+    enrich_new(cfg, http, new)
     mode, flt = make_filter(cfg)
     log.info("篩選模式：%s，新資料 %d 筆，會議更新 %d 筆", mode, len(new), len(changed))
     flt.apply(new)
@@ -111,6 +112,10 @@ def cmd_refilter(cfg: Config, args) -> None:
         params += args.source
     rows = db.conn.execute(sql, params).fetchall()
     events = [_row_to_event(r) for r in rows]
+    if args.fetch_details:
+        http = Http(cfg.get("http", "user_agent"), cfg.get("http", "delay_seconds", default=1.5),
+                    cfg.get("http", "timeout_seconds", default=20))
+        enrich_new(cfg, http, events)  # only fills events whose description is still empty
     mode, flt = make_filter(cfg)
     log.info("篩選模式：%s，重新判斷 %d 筆未來的活動", mode, len(events))
     flt.apply(events)
@@ -363,6 +368,7 @@ def main(argv=None) -> None:
     s = sub.add_parser("refilter", help="用目前的篩選規則重新判斷已收錄的未來活動")
     s.add_argument("--dry-run", action="store_true", help="只列出會變動的項目，不寫入")
     s.add_argument("--source", action="append", help="只處理指定來源（可重複）")
+    s.add_argument("--fetch-details", action="store_true", help="先補抓缺少的活動說明（Luma）")
     s.set_defaults(fn=cmd_refilter)
 
     s = sub.add_parser("digest", help="每日摘要 + 活動提醒（週一自動變週報）")

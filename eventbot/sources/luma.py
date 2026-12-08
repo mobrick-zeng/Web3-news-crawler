@@ -11,6 +11,7 @@ from ..models import Event
 
 log = logging.getLogger(__name__)
 API = "https://api.lu.ma/discover/get-paginated-events"
+DETAIL_API = "https://api.lu.ma/event/get"
 
 
 def _dt(s):
@@ -66,3 +67,38 @@ def _to_event(entry: dict, region: str):
         region=region,
         trusted_category=True,
     )
+
+
+def _prose_text(node) -> str:
+    """Flatten Luma's ProseMirror description into plain text (one line per block)."""
+    if isinstance(node, list):
+        return "".join(_prose_text(n) for n in node)
+    if not isinstance(node, dict):
+        return ""
+    if node.get("type") == "text":
+        return node.get("text", "")
+    if node.get("type") == "hard_break":
+        return "\n"
+    inner = _prose_text(node.get("content") or [])
+    if node.get("type") in ("paragraph", "heading", "list_item", "blockquote"):
+        return inner.strip() + "\n"
+    return inner
+
+
+def enrich(cfg: Config, http: Http, events: List[Event]) -> None:
+    """Fetch the description of each event (one request per event; only call it for new ones)."""
+    limit = int(cfg.get("sources", "luma", "max_detail_fetch", default=200))
+    todo = [ev for ev in events if ev.source == "luma" and not ev.description][:limit]
+    ok = 0
+    for ev in todo:
+        try:
+            data = http.get(DETAIL_API, params={"event_api_id": ev.source_id}).json()
+        except Exception as e:  # noqa: BLE001 - a missing description is not fatal
+            log.warning("luma detail %s failed: %s", ev.source_id, e)
+            continue
+        text = _prose_text(data.get("description_mirror") or {}).strip()
+        if text:
+            ev.description = "\n".join(line for line in text.splitlines() if line.strip())
+            ok += 1
+    if todo:
+        log.info("luma 活動說明：%d / %d 筆", ok, len(todo))

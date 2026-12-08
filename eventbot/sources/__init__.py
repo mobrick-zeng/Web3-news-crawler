@@ -40,3 +40,11 @@ def fetch_all(cfg: Config, http: Http, only: List[str] = None) -> List[Event]:
             seen.add(ev.uid)
             unique.append(ev)
     return unique
+
+
+def enrich_new(cfg: Config, http: Http, events: List[Event]) -> None:
+    """Extra per-event requests (e.g. descriptions), done only for events we have not seen before."""
+    try:
+        luma.enrich(cfg, http, events)
+    except Exception as e:  # noqa: BLE001
+        log.error("luma enrich failed: %s", e)

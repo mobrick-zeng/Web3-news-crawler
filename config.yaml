@@ -54,6 +54,7 @@ sources:
     enabled: true
     category_slug: crypto         # Luma 的 crypto 分類
     max_pages: 4
+    max_detail_fetch: 200          # 每次最多補抓幾筆新活動的說明（每筆一個請求）
   kktix:
     enabled: true
     search_terms: [區塊鏈, 加密貨幣, 虛擬資產, 虛擬通貨, 虛擬貨幣, 穩定幣, Web3, Blockchain, Crypto, Bitcoin, 比特幣, NFT, DeFi, RWA]
