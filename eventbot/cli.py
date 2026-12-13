@@ -416,7 +416,7 @@ def main(argv=None) -> None:
     s.add_argument("--fetch-details", action="store_true", help="先補抓缺少的活動說明（Luma）")
     s.set_defaults(fn=cmd_refilter)
 
-    s = sub.add_parser("digest", help="每日摘要 + 活動提醒（週一自動變週報）")
+    s = sub.add_parser("digest", help="補送安靜時段的推播 + 每日摘要 + 活動提醒（週一自動變週報，週末今明無活動則略過摘要）")
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--weekly", action="store_true", help="強制送週報")
     s.set_defaults(fn=cmd_digest)

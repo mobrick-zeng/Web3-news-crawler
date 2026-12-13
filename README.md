@@ -47,12 +47,12 @@ cp .env.example .env
 
 | 指令 | 用途 |
 |---|---|
-| `./run.sh crawl` | 爬取、篩選，推播新活動 |
+| `./run.sh crawl` | 爬取、篩選，推播新活動（安靜時段只收錄，不推播） |
 | `./run.sh crawl --dry-run` | 不送 Telegram，訊息印在終端機（使用資料庫副本，不影響正式狀態） |
 | `./run.sh -v crawl --no-notify` | 只收錄，並列出每一筆的判斷理由 |
 | `./run.sh crawl --source luma` | 只跑指定的來源 |
 | `./run.sh refilter [--dry-run] [--fetch-details]` | 改了篩選規則或 prompt 後，重新判斷已收錄的未來活動（不會補發推播）；`--fetch-details` 先補抓缺少的 Luma 活動說明 |
-| `./run.sh digest` | 每日摘要和開始前 3 天提醒；週一自動改送 30 天週報 |
+| `./run.sh digest` | 先補送安靜時段累積的推播，再送每日摘要和開始前 3 天提醒；週一自動改送 30 天週報；週末只有當天或隔天有活動才送摘要 |
 | `./run.sh list [--all]` | 列出資料庫內的活動 |
 | `./run.sh bot` | 常駐程式，回應 Telegram 指令 |
 
