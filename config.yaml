@@ -18,6 +18,8 @@ notify:
   digest_days: 7                  # 每日摘要涵蓋未來幾天
   weekly_digest_days: 30          # 週一摘要涵蓋未來幾天
   weekly_digest_weekday: 0        # 0 = 週一
+  quiet_hours: [21, 9]            # 21:00～隔天 09:00 照常爬取但不推播，留到 09:00 摘要前補送；不需要就刪掉
+  weekend_digest_only_if_soon: true   # 週六、日只有當天或隔天有活動才送每日摘要
 
 http:
   user_agent: "event-bot/0.1 (personal event notifier)"

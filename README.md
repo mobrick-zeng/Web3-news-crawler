@@ -65,6 +65,8 @@ Bot 只回應 `.env` 裡設定的 chat id。
 
 - `eventbot-crawl.timer`：每天 08–23 點，每 3 小時爬取一次
 - `eventbot-digest.timer`：每天 09:00 送摘要
+- 安靜時段（`notify.quiet_hours`，預設 21:00～09:00）：照常爬取、收錄，但不推播；累積的新活動在 09:00 摘要前一起補送
+- 週末（週六、日）只有當天或隔天有活動才送每日摘要（`notify.weekend_digest_only_if_soon`）；活動提醒照常送
 - `eventbot-bot.service`：常駐，回應 Telegram 指令
 
 兩個 timer 的 `OnCalendar` 都帶 `Asia/Taipei` 時區後綴（需要 systemd 252 以上），上面的時間一律是台灣時間；主機時區設成 UTC（雲端主機的預設值）也不會跑掉。

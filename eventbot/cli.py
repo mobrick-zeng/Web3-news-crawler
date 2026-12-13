@@ -41,6 +41,16 @@ def _now():
     return datetime.now(timezone.utc)
 
 
+def _in_quiet_hours(cfg: Config) -> bool:
+    """notify.quiet_hours: [開始, 結束]（整點、台灣時間），例如 [21, 9] = 21:00～隔天 09:00 不推播。"""
+    q = cfg.get("notify", "quiet_hours", default=None)
+    if not q:
+        return False
+    start, end = int(q[0]), int(q[1])
+    h = _now().astimezone(cfg.tz).hour
+    return start <= h < end if start < end else (h >= start or h < end)
+
+
 def _tg(cfg: Config, args) -> Telegram:
     return Telegram(cfg.telegram_token, cfg.telegram_chat_id, dry_run=getattr(args, "dry_run", False))
 
@@ -91,6 +101,8 @@ def cmd_crawl(cfg: Config, args) -> None:
     tg = _tg(cfg, args)
     if first_run:
         _seed(cfg, db, tg)
+    elif _in_quiet_hours(cfg):
+        log.info("安靜時段，暫不推播；新活動留到下次非安靜時段再送")
     else:
         _notify_pending(cfg, db, tg, changed_uids={e.uid for e in changed})
 
@@ -197,11 +209,23 @@ def cmd_digest(cfg: Config, args) -> None:
     remind_days = cfg.get("notify", "remind_days_before", default=3)
     soon = now + timedelta(days=remind_days)
 
+    # 安靜時段累積的即時推播，在早上的摘要前先送出
+    if not _in_quiet_hours(cfg):
+        _notify_pending(cfg, db, tg)
+
     weekly = args.weekly or local_now.weekday() == cfg.get("notify", "weekly_digest_weekday", default=0)
     days = cfg.get("notify", "weekly_digest_days" if weekly else "digest_days", default=30 if weekly else 7)
     rows = db.upcoming(now, now + timedelta(days=days), regions=_instant_regions(cfg))
     title = "📋 週報：未來 %d 天的活動" % days if weekly else "☀️ 早安！未來 %d 天的活動" % days
-    tg.send(fmt.digest(title, rows, cfg.tz, "這段期間沒有找到相關活動。", soon_before=soon))
+    send_daily = True
+    if not weekly and local_now.weekday() >= 5 and cfg.get("notify", "weekend_digest_only_if_soon", default=False):
+        # 週末：當天或隔天有活動才送每日摘要
+        today = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+        send_daily = bool(db.upcoming(now, today + timedelta(days=2), regions=_instant_regions(cfg)))
+        if not send_daily:
+            log.info("週末且今明兩天沒有活動，略過每日摘要")
+    if send_daily:
+        tg.send(fmt.digest(title, rows, cfg.tz, "這段期間沒有找到相關活動。", soon_before=soon))
 
     if weekly:
         for region, rcfg in cfg.enabled_regions.items():
